@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b16">
+<title>Maze Royale — Live Multiplayer Battle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/socket.io/socket.io.js"></script>
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="/" aria-label="Maze Royale">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>MAZE <b>ROYALE</b><small>LIVE MULTIPLAYER BATTLE</small></span>
+    </a>
+    <div class="top-right"><span id="connection" class="live"><i></i>Menyambung</span><a id="switch-view" class="button subtle" href="/join">Sertai permainan <span aria-hidden="true">→</span></a></div>
+  </div>
+</header>
+<main class="wrap" id="host" hidden>
+  <div class="intro">
+    <div><div class="eyebrow"><span></span> PUSAT KAWALAN</div><h1>Dashboard <em>Hos</em></h1><p>Cipta bilik, jemput pemain dan mulakan pertempuran labirin.</p></div>
+    <button id="create" class="button primary"><b aria-hidden="true">＋</b> Cipta bilik</button>
+  </div>
+  <section class="stats" aria-label="Status bilik">
+    <div class="stat"><span class="stat-icon purple" aria-hidden="true">#</span><div><small>GAME PIN</small><strong id="stat-pin">— — — — — —</strong></div></div>
+    <div class="stat"><span class="stat-icon cyan" aria-hidden="true">♟︎</span><div><small>PEMAIN AKTIF</small><strong id="stat-players">00 <span>/ 20</span></strong></div></div>
+    <div class="stat"><span class="stat-icon yellow" aria-hidden="true">◷</span><div><small>MASA BERBAKI</small><strong id="stat-time">05:00</strong></div></div>
+    <div class="stat"><span class="stat-icon pink" aria-hidden="true">◈</span><div><small>STATUS PERMAINAN</small><strong id="stat-status" class="status-value">Lobi</strong></div></div>
+  </section>
+  <div class="dashboard">
+    <div class="stack">
+      <section class="panel arena" id="host-arena">
+        <div class="panel-header"><div><h2><span class="title-icon">▦</span> Arena Labirin</h2><p>Paparan langsung permainan</p></div><button class="button subtle full" title="Skrin penuh" aria-label="Skrin penuh">⛶</button></div>
+        <div class="board"><canvas id="host-canvas" aria-label="Peta arena labirin"></canvas><div class="arena-overlay" id="arena-overlay" hidden></div></div>
+        <div class="legend"><span><i class="dot"></i> Biasa <b>+10</b></span><span><i class="gold"></i> Emas <b>+50</b></span><span><i class="diamond"></i> Berlian <b>+100</b></span><span><i class="power"></i> Power <b>+200</b></span><span><i class="enemy"></i> Musuh AI <b>−30</b></span></div>
+      </section>
+      <section class="panel"><div class="panel-header"><div><h2><span class="title-icon">▮</span> Kawalan Permainan</h2><p id="control-note">Minimum 2 pemain aktif untuk bermula.</p></div></div>
+      <div class="controls" id="controls"><button class="button primary" data-action="start" disabled>▶︎ Mulakan permainan</button></div></section>
+      <section class="panel" id="results" hidden><div class="panel-header"><div><h2><span class="title-icon">◆</span> Keputusan Akhir</h2><p id="champion"></p></div></div><ol class="roster" id="ranking"></ol></section>
+    </div>
+    <aside class="stack">
+      <section class="panel invite">
+        <div class="panel-header"><div><h2><span class="title-icon">⌗</span> Jemput Pemain</h2><p>Imbas kod QR atau kongsi pautan.</p></div></div>
+        <div class="invite-body">
+          <div class="qr-shell"><div class="qr-placeholder" id="qr-placeholder" aria-hidden="true"><i></i><i></i><i></i><i></i></div><img id="qr" width="116" height="116" alt="Kod QR penyertaan" hidden></div>
+          <div class="invite-pin"><small>GAME PIN</small><strong id="invite-pin">— — —</strong><p id="invite-note">Cipta bilik untuk menjana PIN.</p></div>
+        </div>
+        <div class="share"><input id="invite-link" aria-label="Pautan penyertaan" placeholder="Pautan penyertaan" readonly><button id="copy" class="button subtle" disabled>Salin</button></div>
+      </section>
+      <section class="panel">
+        <div class="panel-header"><div><h2><span class="title-icon">♟︎</span> Senarai Pemain</h2><p>Peserta dalam bilik permainan</p></div><span id="roster-count" class="count">0 / 20</span></div>
+        <ul class="roster" id="roster"></ul>
+      </section>
+      <section class="panel">
+        <div class="panel-header"><div><h2><span class="title-icon">⚙︎</span> Tetapan Bilik</h2><p>Sesuaikan pusingan anda.</p></div></div>
+        <form id="settings" class="settings">
+          <label>Tempoh <select id="minutes"></select></label>
+          <label>Kesukaran <select id="level"><option value="easy">Mudah</option><option value="normal" selected>Sederhana</option><option value="hard">Sukar</option></select></label>
+          <label>Kapasiti pemain <select id="capacity"></select></label>
+        </form>
+      </section>
+    </aside>
+  </div>
+</main>
+<main id="player" class="wrap player-wrap" hidden>
+  <section id="join-section" class="panel join-card">
+    <div class="eyebrow"><span></span> ARENA MULTIPLAYER</div><h1>Sertai <em>arena</em></h1>
+    <p>Masukkan PIN bilik dan pilih watak anda.</p>
+    <form id="join-form">
+      <label>Game PIN<input id="join-pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 digit" required></label>
+      <label>Nama panggilan<input id="nickname" maxlength="18" placeholder="Nama anda" autocomplete="nickname" required></label>
+      <fieldset><legend>Avatar</legend><div class="choices" id="avatars"></div></fieldset>
+      <fieldset><legend>Warna</legend><div class="choices colors" id="colors"></div></fieldset>
+      <button class="button primary">Sertai permainan <span aria-hidden="true">→</span></button>
+    </form>
+  </section>
+  <section id="player-lobby" class="panel join-card" hidden>
+    <div class="eyebrow"><span></span> LOBI LANGSUNG</div><h1>Menunggu <em>hos</em></h1><p id="lobby-message"></p><ul class="roster" id="lobby-roster"></ul>
+  </section>
+  <section id="player-game" hidden>
+    <div class="player-hud"><div><small>PEMAIN</small><strong id="my-name"></strong></div><div><small>MATA</small><strong id="my-score"></strong></div><div><small>MASA</small><strong id="my-time"></strong></div></div>
+    <div class="board player-board"><canvas id="player-canvas" aria-label="Labirin pemain"></canvas><div class="arena-overlay" id="player-overlay" hidden></div></div>
+    <div class="dpad" id="dpad">
+      <button class="button" data-dir="up" aria-label="Atas">↑</button><button class="button" data-dir="left" aria-label="Kiri">←</button><button class="button" data-dir="down" aria-label="Bawah">↓</button><button class="button" data-dir="right" aria-label="Kanan">→</button>
+    </div>
+    <p class="keyboard-note">Gunakan pad arah, kekunci anak panah atau WASD.</p>
+    <div id="player-results" class="panel" hidden><div class="panel-header"><div><h2>Keputusan Akhir</h2><p id="player-champion"></p></div></div><ol class="roster" id="player-ranking"></ol></div>
+  </section>
+</main>
+<footer class="wrap"><span>MAZE ROYALE</span><span>LIVE MULTIPLAYER BATTLE</span></footer>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
