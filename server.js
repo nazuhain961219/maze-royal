@@ -25,7 +25,7 @@ const server = http.createServer(async (req, res) => {
     }
     const file = files.get(url.pathname)
     if (!file) return res.writeHead(404).end()
-    const data = await fs.readFile(path.join(__dirname, 'public', file))
+    const data = await fs.readFile(path.join(__dirname,file))
     res.writeHead(200, {'Content-Type': types[path.extname(file)] + '; charset=utf-8'}).end(data)
   } catch {
     res.writeHead(400).end()
